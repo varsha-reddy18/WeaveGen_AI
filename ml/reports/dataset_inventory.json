@@ -1,0 +1,138 @@
+{
+  "Mekhela chador": {
+    "files": 33,
+    "corrupt": [],
+    "modes": {
+      "RGB": 33
+    },
+    "distinct_sizes": 31,
+    "exact_duplicate_files": 0,
+    "near_duplicate_pairs": 0,
+    "mean_rgb": [
+      173.39999389648438,
+      150.0,
+      152.5
+    ],
+    "avg_contrast_std": 36.7,
+    "total_mb": 27.7
+  },
+  "baluchari narrative paisley designs": {
+    "files": 26,
+    "corrupt": [],
+    "modes": {
+      "RGB": 26
+    },
+    "distinct_sizes": 1,
+    "exact_duplicate_files": 0,
+    "near_duplicate_pairs": 0,
+    "mean_rgb": [
+      103.5999984741211,
+      66.4000015258789,
+      69.30000305175781
+    ],
+    "avg_contrast_std": 50.3,
+    "total_mb": 13.7
+  },
+  "ilkal temple border designs": {
+    "files": 17,
+    "corrupt": [],
+    "modes": {
+      "RGB": 17
+    },
+    "distinct_sizes": 1,
+    "exact_duplicate_files": 0,
+    "near_duplicate_pairs": 0,
+    "mean_rgb": [
+      127.30000305175781,
+      75.5999984741211,
+      65.80000305175781
+    ],
+    "avg_contrast_std": 57.0,
+    "total_mb": 7.6
+  },
+  "kanchipuram silk designs": {
+    "files": 33,
+    "corrupt": [],
+    "modes": {
+      "RGB": 33
+    },
+    "distinct_sizes": 1,
+    "exact_duplicate_files": 0,
+    "near_duplicate_pairs": 0,
+    "mean_rgb": [
+      154.60000610351562,
+      87.9000015258789,
+      77.19999694824219
+    ],
+    "avg_contrast_std": 64.5,
+    "total_mb": 17.3
+  },
+  "mangalagiri handloom designs": {
+    "files": 23,
+    "corrupt": [],
+    "modes": {
+      "RGB": 23
+    },
+    "distinct_sizes": 1,
+    "exact_duplicate_files": 0,
+    "near_duplicate_pairs": 0,
+    "mean_rgb": [
+      130.60000610351562,
+      118.69999694824219,
+      90.4000015258789
+    ],
+    "avg_contrast_std": 56.7,
+    "total_mb": 10.8
+  },
+  "patola double ikat designs": {
+    "files": 22,
+    "corrupt": [],
+    "modes": {
+      "RGB": 22
+    },
+    "distinct_sizes": 1,
+    "exact_duplicate_files": 0,
+    "near_duplicate_pairs": 0,
+    "mean_rgb": [
+      135.6999969482422,
+      98.19999694824219,
+      77.19999694824219
+    ],
+    "avg_contrast_std": 68.5,
+    "total_mb": 18.9
+  },
+  "pochampally handloom designs": {
+    "files": 33,
+    "corrupt": [],
+    "modes": {
+      "RGB": 33
+    },
+    "distinct_sizes": 1,
+    "exact_duplicate_files": 0,
+    "near_duplicate_pairs": 0,
+    "mean_rgb": [
+      148.1999969482422,
+      114.0999984741211,
+      94.5
+    ],
+    "avg_contrast_std": 68.7,
+    "total_mb": 26.6
+  },
+  "sambalpuri ikat designs": {
+    "files": 19,
+    "corrupt": [],
+    "modes": {
+      "RGB": 19
+    },
+    "distinct_sizes": 1,
+    "exact_duplicate_files": 0,
+    "near_duplicate_pairs": 0,
+    "mean_rgb": [
+      135.60000610351562,
+      96.0,
+      84.30000305175781
+    ],
+    "avg_contrast_std": 75.6,
+    "total_mb": 12.8
+  }
+}

@@ -1,0 +1,3 @@
+# Deep learning (installed separately: large download).
+# Windows native = CPU only. Use Google Colab (GPU) for real training.
+tensorflow>=2.16

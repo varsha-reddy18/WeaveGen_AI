@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-cream text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-display; }
+  :focus-visible { outline: 2px solid #C6A15B; outline-offset: 2px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+}
+
+/* Hero cloth: faint warp (vertical) and weft (horizontal) threads laid over the pattern */
+.thread-overlay {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(0,0,0,0.10) 0 1px, transparent 1px 3px);
+  mix-blend-mode: soft-light;
+}
+
+/* The one orchestrated moment: the cloth is "woven" into view once, top to bottom */
+@keyframes weave-in { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+.weave-cover { transform-origin: bottom; animation: weave-in 1.6s cubic-bezier(.6,.05,.2,1) .2s both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .weave-cover { animation: none; transform: scaleY(0); }
+  html { scroll-behavior: auto; }
+}

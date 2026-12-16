@@ -1,0 +1,20 @@
+# secrets
+.env
+*.env.local
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# node
+node_modules/
+dist/
+# data & models (large / user data)
+data/neural_loom/*
+!data/neural_loom/.gitkeep
+data/processed/
+backend/checkpoints/*
+!backend/checkpoints/.gitkeep
+ml/runs/
+*.keras
+*.h5

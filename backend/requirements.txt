@@ -1,0 +1,22 @@
+# --- Web API ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+pydantic-settings>=2.2
+python-multipart>=0.0.9
+python-dotenv>=1.0
+# --- Supabase (auth, database, storage) ---
+supabase>=2.4
+PyJWT>=2.8
+# --- Image processing & classical ML ---
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+opencv-python-headless>=4.9
+Pillow>=10.2
+# --- Reports / export ---
+reportlab>=4.1
+matplotlib>=3.8
+# --- Testing ---
+pytest>=8.0
+httpx>=0.27
