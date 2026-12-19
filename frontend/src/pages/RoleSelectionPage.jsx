@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Palette, Sparkles, ShieldCheck, AlertCircle } from 'lucide-react'
+import { Palette, Sparkles, AlertCircle } from 'lucide-react'
 import useAuth from '../hooks/useAuth'
 import Button from '../components/common/Button'
 import Card from '../components/common/Card'
@@ -11,21 +11,12 @@ const ROLES = [
     title: 'Artisan',
     description: 'Explore traditional designs, generate new patterns, save your favourites, and view design history.',
     icon: Sparkles,
-    selectable: true,
   },
   {
     id: 'designer',
     title: 'Designer',
     description: 'Generate and customize patterns, run AI design analysis, use the interactive editor, and manage collections.',
     icon: Palette,
-    selectable: true,
-  },
-  {
-    id: 'admin',
-    title: 'Admin',
-    description: 'Manage users, uploaded designs, community moderation, and dataset verification. Provisioned by system administrators.',
-    icon: ShieldCheck,
-    selectable: false,
   },
 ]
 
@@ -49,7 +40,7 @@ export default function RoleSelectionPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       <div className="text-center">
         <h1 className="font-display text-4xl text-burgundy">Choose Your Role</h1>
         <p className="mt-2 text-ink/70">Select the role that best describes how you will use WeaveGen AI</p>
@@ -62,8 +53,8 @@ export default function RoleSelectionPage() {
         </div>
       )}
 
-      <div className="mt-10 grid gap-6 md:grid-cols-3">
-        {ROLES.map(({ id, title, description, icon: Icon, selectable }) => {
+      <div className="stagger-children mx-auto mt-10 grid max-w-3xl gap-6 md:grid-cols-2">
+        {ROLES.map(({ id, title, description, icon: Icon }) => {
           const isCurrent = currentRole === id
           return (
             <Card key={id} className={`flex flex-col justify-between p-6 text-center ${isCurrent ? 'ring-2 ring-burgundy' : ''}`}>
@@ -75,19 +66,13 @@ export default function RoleSelectionPage() {
                 <p className="mt-2 text-sm leading-relaxed text-ink/70">{description}</p>
               </div>
               <div className="mt-6">
-                {selectable ? (
-                  <Button
-                    className="w-full"
-                    disabled={Boolean(saving)}
-                    onClick={() => handleSelect(id)}
-                  >
-                    {saving === id ? 'Saving...' : `Select ${title}`}
-                  </Button>
-                ) : (
-                  <Button className="w-full" variant="secondary" disabled>
-                    Admin Provisioned
-                  </Button>
-                )}
+                <Button
+                  className="w-full"
+                  disabled={Boolean(saving)}
+                  onClick={() => handleSelect(id)}
+                >
+                  {saving === id ? 'Saving...' : `Select ${title}`}
+                </Button>
               </div>
             </Card>
           )

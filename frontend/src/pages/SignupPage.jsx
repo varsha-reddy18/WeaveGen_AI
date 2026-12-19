@@ -7,7 +7,7 @@ import Card from '../components/common/Card'
 import heroLoomImg from '../assets/hero-loom.jpg'
 
 export default function SignupPage() {
-  const { signUp, signInWithGoogle } = useAuth()
+  const { signUp } = useAuth()
   const navigate = useNavigate()
 
   const [fullName, setFullName] = useState('')
@@ -182,16 +182,6 @@ export default function SignupPage() {
               {submitting ? 'Creating account...' : 'Sign Up'}
             </Button>
           </form>
-
-          <div className="my-5 flex items-center gap-3 text-xs text-ink/45">
-            <div className="h-px flex-1 bg-beige" />
-            <span>or sign up with</span>
-            <div className="h-px flex-1 bg-beige" />
-          </div>
-
-          <Button type="button" variant="secondary" className="w-full" onClick={() => signInWithGoogle().catch(err => setError(err.message))}>
-            Continue with Google
-          </Button>
 
           <p className="mt-6 text-center text-sm text-ink/65">
             Already have an account? <Link to="/login" className="font-semibold text-burgundy hover:underline">Login</Link>

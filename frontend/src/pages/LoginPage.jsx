@@ -7,7 +7,7 @@ import Card from '../components/common/Card'
 import heroLoomImg from '../assets/hero-loom.jpg'
 
 export default function LoginPage() {
-  const { signIn, signInWithGoogle, resetPassword } = useAuth()
+  const { signIn, resetPassword } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from || '/dashboard'
@@ -54,15 +54,6 @@ export default function LoginPage() {
       setInfo('Password reset link sent. Please check your email inbox.')
     } catch (err) {
       setError(err.message || 'Could not send password reset email.')
-    }
-  }
-
-  const handleGoogle = async () => {
-    setError('')
-    try {
-      await signInWithGoogle()
-    } catch (err) {
-      setError(err.message || 'Google sign-in is not available right now.')
     }
   }
 
@@ -142,16 +133,6 @@ export default function LoginPage() {
               {submitting ? 'Signing in...' : 'Login'}
             </Button>
           </form>
-
-          <div className="my-5 flex items-center gap-3 text-xs text-ink/45">
-            <div className="h-px flex-1 bg-beige" />
-            <span>or continue with</span>
-            <div className="h-px flex-1 bg-beige" />
-          </div>
-
-          <Button type="button" variant="secondary" className="w-full" onClick={handleGoogle}>
-            Continue with Google
-          </Button>
 
           <p className="mt-6 text-center text-sm text-ink/65">
             Don&apos;t have an account? <Link to="/signup" className="font-semibold text-burgundy hover:underline">Sign Up</Link>

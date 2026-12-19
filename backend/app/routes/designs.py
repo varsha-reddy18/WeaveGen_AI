@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.database.dependencies import CurrentUser, get_current_user
-from app.database.supabase_client import get_supabase_admin, upload_file_bytes
+from app.database.supabase_client import get_file_url, get_supabase_admin, upload_file_bytes
 
 router = APIRouter(prefix="/api/designs", tags=["designs"])
 
@@ -49,6 +49,15 @@ def _require_db():
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_design(payload: DesignCreate, user: CurrentUser = Depends(get_current_user)):
     client = _require_db()
+    # Ensure profile row exists so foreign key designs.user_id -> profiles.id never fails
+    try:
+        client.table("profiles").upsert(
+            {"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role},
+            on_conflict="id",
+        ).execute()
+    except Exception:
+        pass
+
     design_id = str(uuid.uuid4())
     image_url = payload.image_data_url
     storage_path = None
@@ -106,6 +115,11 @@ def list_designs(
     items = res.data or []
     for d in items:
         d["is_favourite"] = d["id"] in fav_ids
+        if d.get("storage_path"):
+            try:
+                d["image_url"] = get_file_url("generated-designs", d["storage_path"])
+            except Exception:
+                pass
 
     if favourites_only:
         items = [d for d in items if d["is_favourite"]]
