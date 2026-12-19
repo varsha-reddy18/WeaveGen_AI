@@ -1,9 +1,11 @@
 import axios from 'axios'
 import { supabase } from './supabaseClient'
 
+const rawBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-  timeout: 30000,
+  baseURL: rawBaseUrl.replace(/\/+$/, ''),
+  timeout: 60000,
 })
 
 api.interceptors.request.use(async config => {
