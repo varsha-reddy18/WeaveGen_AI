@@ -9,6 +9,50 @@
   html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 }
 
+/* Page route transition applied to every screen */
+@keyframes page-enter {
+  0% { opacity: 0; transform: translateY(10px) scale(0.995); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.page-enter {
+  animation: page-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered reveal for card grids and lists */
+.stagger-children > * {
+  animation: page-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 0.03s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.07s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.11s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.15s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.19s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.23s; }
+.stagger-children > *:nth-child(7) { animation-delay: 0.27s; }
+.stagger-children > *:nth-child(8) { animation-delay: 0.31s; }
+
+/* Colorful handloom gradient accent strip */
+.handloom-ribbon {
+  background: linear-gradient(90deg, #681C2B, #C6A15B, #164E54, #8A1C3A, #C6A15B, #681C2B);
+  background-size: 200% 100%;
+  animation: ribbon-flow 10s linear infinite;
+}
+
+@keyframes ribbon-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* Subtle colorful ambient background for app workspace */
+.app-ambient-bg {
+  background-color: #FAF6EF;
+  background-image:
+    radial-gradient(at 8% 12%, rgba(198, 161, 91, 0.14) 0px, transparent 45%),
+    radial-gradient(at 92% 18%, rgba(104, 28, 43, 0.09) 0px, transparent 42%),
+    radial-gradient(at 82% 88%, rgba(22, 78, 84, 0.08) 0px, transparent 45%);
+}
+
 /* Hero cloth: faint warp (vertical) and weft (horizontal) threads laid over the pattern */
 .thread-overlay {
   background-image:
@@ -21,7 +65,49 @@
 @keyframes weave-in { from { transform: scaleY(1); } to { transform: scaleY(0); } }
 .weave-cover { transform-origin: bottom; animation: weave-in 1.6s cubic-bezier(.6,.05,.2,1) .2s both; }
 
+/* Twinkling floating sparkles */
+@keyframes sparkle-twinkle {
+  0%, 100% { opacity: 0.12; transform: scale(0.6) rotate(0deg) translateY(0px); }
+  50% { opacity: 0.85; transform: scale(1.2) rotate(45deg) translateY(-6px); }
+}
+
+.sparkle-star {
+  animation: sparkle-twinkle 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(198, 161, 91, 0.55));
+}
+
+/* Soft pulsing glow for featured badges & cards */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(198, 161, 91, 0.25); }
+  50% { box-shadow: 0 0 22px 4px rgba(198, 161, 91, 0.4); }
+}
+
+.glow-pulse {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* Light sheen sweep on primary/gold buttons */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transition: transform 0.65s ease;
+}
+.btn-sheen:hover::after {
+  transform: translateX(120%) skewX(-20deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .weave-cover { animation: none; transform: scaleY(0); }
+  .weave-cover, .page-enter, .stagger-children > *, .handloom-ribbon, .sparkle-star, .glow-pulse {
+    animation: none !important;
+    transform: none !important;
+  }
+  .btn-sheen::after { display: none; }
   html { scroll-behavior: auto; }
 }

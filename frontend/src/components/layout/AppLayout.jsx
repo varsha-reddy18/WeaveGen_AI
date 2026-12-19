@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X, LogOut, Search, Bell } from 'lucide-react'
 import Sidebar from './Sidebar'
+import SparkleLayer from '../common/SparkleLayer'
 import useAuth from '../../hooks/useAuth'
 
 const ROUTE_TITLES = {
@@ -50,8 +51,9 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-cream/60 lg:flex">
-      <aside className="hidden w-64 shrink-0 lg:block">
+    <div className="app-ambient-bg relative min-h-screen lg:flex">
+      <SparkleLayer />
+      <aside className="relative z-20 hidden w-64 shrink-0 lg:block">
         <div className="sticky top-0 h-screen">
           <Sidebar role={role} />
         </div>
@@ -67,7 +69,8 @@ export default function AppLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-beige bg-cream/95 px-4 py-3 backdrop-blur sm:px-6">
+        <div className="handloom-ribbon h-1 w-full" aria-hidden="true" />
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-beige bg-cream/90 px-4 py-3 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <button
               className="rounded-lg p-2 text-burgundy lg:hidden"
@@ -125,7 +128,7 @@ export default function AppLayout() {
             </button>
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6 lg:p-8"><Outlet /></main>
+        <main key={location.pathname} className="page-enter flex-1 p-4 sm:p-6 lg:p-8"><Outlet /></main>
       </div>
     </div>
   )

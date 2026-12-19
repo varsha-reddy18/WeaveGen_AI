@@ -40,8 +40,8 @@ export default function LandingPage() {
         <div className="mx-auto grid max-w-7xl items-center lg:grid-cols-12">
           {/* Left Content */}
           <div className="relative z-10 px-4 py-14 sm:px-6 lg:col-span-6 lg:py-20">
-            <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-beige/60 px-3.5 py-1 text-xs font-medium text-burgundy">
-              <Sparkles className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+            <span className="glow-pulse inline-flex items-center gap-2 rounded-full border border-gold/50 bg-beige/75 px-3.5 py-1 text-xs font-medium text-burgundy">
+              <Sparkles className="h-3.5 w-3.5 animate-pulse text-gold" aria-hidden="true" />
               Preserving tradition. Enabling innovation.
             </span>
 
@@ -77,7 +77,7 @@ export default function LandingPage() {
             <img
               src={heroLoomImg}
               alt="Traditional Indian wooden handloom weaving a crimson and gold silk saree"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
             />
             <div
               aria-hidden="true"
@@ -134,10 +134,12 @@ export default function LandingPage() {
       <section id="features" className="bg-white py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <h2 className="font-display text-3xl text-burgundy sm:text-4xl">Everything from idea to preview</h2>
-          <ul className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="stagger-children mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex flex-col gap-2 border-t-2 border-gold pt-4">
-                <Icon className="h-6 w-6 text-burgundy" aria-hidden="true" />
+              <li key={title} className="group flex flex-col gap-2 rounded-2xl border border-beige/70 border-t-4 border-t-gold bg-cream/40 p-5 transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-elevated">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/10 text-burgundy transition-transform duration-300 group-hover:scale-110 group-hover:bg-burgundy group-hover:text-cream">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
                 <h3 className="text-lg font-semibold text-burgundy">{title}</h3>
                 <p className="text-sm leading-relaxed text-ink/70">{text}</p>
               </li>
@@ -152,13 +154,15 @@ export default function LandingPage() {
         <p className="mt-2 max-w-2xl text-sm text-ink/70">
           Explore regional traditions including Pochampally, Mangalagiri, Ilkal, Baluchari, Patola, Kanchipuram, and Sambalpuri.
         </p>
-        <ul className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-7">
+        <ul className="stagger-children mt-8 grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-7">
           {REGIONS.map(r => (
-            <li key={r.name}>
-              <div className="h-32 overflow-hidden rounded-xl border border-beige shadow-soft">
-                <TextilePattern type={r.type} bg={r.bg} accent={r.accent} alt={r.alt} size={24} label={`${r.name} style swatch`} />
+            <li key={r.name} className="group">
+              <div className="h-32 overflow-hidden rounded-xl border border-beige shadow-soft transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-gold group-hover:shadow-elevated">
+                <div className="h-full w-full transition-transform duration-500 group-hover:scale-110">
+                  <TextilePattern type={r.type} bg={r.bg} accent={r.accent} alt={r.alt} size={24} label={`${r.name} style swatch`} />
+                </div>
               </div>
-              <h3 className="mt-2.5 text-sm font-semibold text-burgundy">{r.name}</h3>
+              <h3 className="mt-2.5 text-sm font-semibold text-burgundy transition-colors group-hover:text-burgundy-light">{r.name}</h3>
               <p className="text-xs text-ink/60">{r.place}</p>
               <p className="text-xs text-ink/50">{r.note}</p>
             </li>

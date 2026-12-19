@@ -16,10 +16,10 @@ export default function Sidebar({ role, onNavigate }) {
             to={to}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+              `group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ${
                 isActive
-                  ? 'bg-beige text-burgundy font-semibold'
-                  : 'text-ink/75 hover:bg-beige/50 hover:text-burgundy'
+                  ? 'bg-gradient-to-r from-burgundy to-burgundy-dark text-cream shadow-soft translate-x-0.5'
+                  : 'text-ink/75 hover:bg-beige/70 hover:text-burgundy hover:translate-x-1'
               }`
             }
           >

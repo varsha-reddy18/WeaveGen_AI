@@ -43,10 +43,10 @@ export default function DashboardPage() {
   const stats = data?.stats || { total_designs: 0, saved_designs: 0, favourite_designs: 0, community_likes: 0 }
 
   const statCards = [
-    { label: 'Designs Created', value: stats.total_designs, icon: Layers },
-    { label: 'Saved Designs', value: stats.saved_designs, icon: Bookmark },
-    { label: 'Favourite Styles', value: stats.favourite_designs, icon: Award },
-    { label: 'Community Likes', value: stats.community_likes, icon: ThumbsUp },
+    { label: 'Designs Created', value: stats.total_designs, icon: Layers, accent: 'from-burgundy/10 to-beige/60 border-burgundy/25', iconBg: 'bg-burgundy text-cream' },
+    { label: 'Saved Designs', value: stats.saved_designs, icon: Bookmark, accent: 'from-amber-50 to-beige/60 border-gold/40', iconBg: 'bg-gold text-burgundy-dark' },
+    { label: 'Favourite Styles', value: stats.favourite_designs, icon: Award, accent: 'from-teal-50 to-beige/60 border-teal-loom/25', iconBg: 'bg-teal-loom text-cream' },
+    { label: 'Community Likes', value: stats.community_likes, icon: ThumbsUp, accent: 'from-indigo-50 to-beige/60 border-indigo-loom/25', iconBg: 'bg-indigo-loom text-cream' },
   ]
 
   return (
@@ -66,14 +66,14 @@ export default function DashboardPage() {
       {loading ? (
         <Spinner label="Loading your workspace stats..." />
       ) : (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {statCards.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="flex items-start justify-between rounded-2xl border border-gold/30 bg-beige/45 p-5 shadow-sm">
+        <div className="stagger-children grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {statCards.map(({ label, value, icon: Icon, accent, iconBg }) => (
+            <div key={label} className={`flex items-start justify-between rounded-2xl border bg-gradient-to-br ${accent} p-5 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated`}>
               <div>
                 <p className="font-display text-3xl font-bold text-burgundy">{value}</p>
                 <p className="mt-1 text-xs font-medium text-ink/75">{label}</p>
               </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold/25 text-burgundy">
+              <div className={`flex h-9 w-9 items-center justify-center rounded-xl shadow-sm ${iconBg}`}>
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </div>
             </div>
@@ -84,15 +84,15 @@ export default function DashboardPage() {
       {/* Quick Actions */}
       <section>
         <h2 className="font-display text-lg font-semibold text-ink">Quick Actions</h2>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="stagger-children mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {QUICK_ACTIONS.map(({ to, title, desc, icon: Icon }) => (
             <Link key={to} to={to} className="group">
-              <div className="flex items-center gap-3.5 rounded-2xl border border-beige bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:border-gold">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-beige/70 text-burgundy group-hover:bg-burgundy group-hover:text-cream">
+              <div className="flex items-center gap-3.5 rounded-2xl border border-beige bg-white/95 p-4 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-gold hover:shadow-elevated">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-beige/80 text-burgundy transition-all duration-300 group-hover:scale-110 group-hover:bg-gradient-to-br group-hover:from-burgundy group-hover:to-burgundy-dark group-hover:text-cream">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-ink">{title}</h3>
+                  <h3 className="text-sm font-semibold text-ink group-hover:text-burgundy">{title}</h3>
                   <p className="text-xs text-ink/60">{desc}</p>
                 </div>
               </div>
