@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.database.dependencies import CurrentUser, get_current_user
-from app.database.supabase_client import get_supabase_admin, upload_file_bytes
+from app.database.supabase_client import get_file_url, get_supabase_admin, upload_file_bytes
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
@@ -89,6 +89,29 @@ def update_preferences(payload: PreferencesUpdate, user: CurrentUser = Depends(g
     return (res.data or [updates])[0]
 
 
+@router.get("/notifications")
+def get_notifications(user: CurrentUser = Depends(get_current_user)):
+    """Return notifications for the authenticated user from Supabase (never hardcoded)."""
+    client = get_supabase_admin()
+    if client is None:
+        return {"items": [], "unread_count": 0}
+    try:
+        rows = (
+            client.table("notifications")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("created_at", desc=True)
+            .limit(20)
+            .execute()
+            .data
+            or []
+        )
+        unread = sum(1 for r in rows if not r.get("is_read"))
+        return {"items": rows, "unread_count": unread}
+    except Exception:
+        return {"items": [], "unread_count": 0}
+
+
 @router.get("/dashboard")
 def get_dashboard(user: CurrentUser = Depends(get_current_user)):
     """Return real database counts, recent designs, and recent activity for the signed-in user."""
@@ -107,12 +130,19 @@ def get_dashboard(user: CurrentUser = Depends(get_current_user)):
 
     designs_res = (
         client.table("designs")
-        .select("id,title,product_type,region,motif,image_url,created_at", count="exact")
+        .select("id,title,product_type,region,motif,image_url,storage_path,created_at", count="exact")
         .eq("user_id", user.id)
         .order("created_at", desc=True)
         .limit(6)
         .execute()
     )
+    recent_designs = designs_res.data or []
+    for d in recent_designs:
+        if d.get("storage_path"):
+            try:
+                d["image_url"] = get_file_url("generated-designs", d["storage_path"])
+            except Exception:
+                pass
     jobs_res = (
         client.table("generation_jobs")
         .select("id,motif,region,status,created_at", count="exact")

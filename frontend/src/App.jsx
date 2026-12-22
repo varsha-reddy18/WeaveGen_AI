@@ -8,7 +8,7 @@ import SignupPage from './pages/SignupPage'
 import RoleSelectionPage from './pages/RoleSelectionPage'
 import DashboardPage from './pages/DashboardPage'
 import GenerateDesignPage from './pages/GenerateDesignPage'
-import VariationsPage from './pages/VariationsPage'
+import DesignPreviewPage from './pages/DesignPreviewPage'
 import ProductSelectionPage from './pages/ProductSelectionPage'
 import RegionMappingPage from './pages/RegionMappingPage'
 import ProductVisualizationPage from './pages/ProductVisualizationPage'
@@ -41,7 +41,8 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/generate" element={<GenerateDesignPage />} />
-            <Route path="/variations" element={<VariationsPage />} />
+            <Route path="/preview" element={<DesignPreviewPage />} />
+            <Route path="/variations" element={<DesignPreviewPage />} />
             <Route path="/product" element={<ProductSelectionPage />} />
             <Route path="/region" element={<RegionMappingPage />} />
             <Route path="/visualize" element={<ProductVisualizationPage />} />

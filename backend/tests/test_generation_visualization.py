@@ -82,3 +82,55 @@ def test_visualization_render_all_views(monkeypatch):
         )
         assert r.status_code == 200
         assert r.json()["image_url"].startswith("data:image/png;base64,")
+
+
+def test_generation_with_reference_image_and_postprocess(monkeypatch):
+    import io
+    import numpy as np
+    from PIL import Image
+    from app.ai.postprocess import postprocess_cgan_image
+
+    _mock_auth(monkeypatch)
+    monkeypatch.setattr(gen_routes, "is_model_trained", lambda _dir: False)
+
+    # Create a tiny red-and-gold reference image
+    ref = Image.new("RGB", (32, 32), color=(180, 20, 20))
+    buf = io.BytesIO()
+    ref.save(buf, format="PNG")
+    ref_url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+    r = client.post(
+        "/api/generation/generate",
+        json={
+            "motif": "Floral",
+            "region": "Telangana",
+            "colors": ["#681C2B", "#C6A15B"],
+            "symmetry": "Radial",
+            "pattern_density": "High",
+            "num_variations": 2,
+            "allow_procedural_preview": True,
+            "reference_image": ref_url,
+        },
+        headers={"Authorization": "Bearer valid-token"},
+    )
+    assert r.status_code == 200
+    v0 = r.json()["variations"][0]
+    assert v0["conditions"]["reference_used"] is True
+
+    # Invalid reference image returns 400
+    bad = client.post(
+        "/api/generation/generate",
+        json={"reference_image": "not-a-valid-image"},
+        headers={"Authorization": "Bearer valid-token"},
+    )
+    assert bad.status_code == 400
+
+    # Verify cGAN post-processing helper produces valid PNG + step list
+    dummy_rgb = np.random.default_rng(1).integers(0, 255, (64, 64, 3), dtype=np.uint8)
+    png_bytes, steps = postprocess_cgan_image(
+        dummy_rgb, palette_hex=["#B41414", "#C6A15B"], symmetry="Radial", density="Medium"
+    )
+    assert png_bytes[:4] == b"\x89PNG"
+    assert "recolor_to_palette" in steps
+    assert "apply_symmetry:Radial" in steps
+    assert "tile_for_density:Medium" in steps

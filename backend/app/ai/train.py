@@ -14,7 +14,21 @@ import numpy as np
 from app.ai.conditions import COND_DIM, encode_manifest_row
 from app.ai.discriminator import build_discriminator
 from app.ai.generator import build_generator
-from app.ai.preprocessing import augment_image, load_and_normalize
+from app.ai.preprocessing import augment_image, extract_random_crops, load_and_normalize
+
+
+def diff_augment(images):
+    """Lightweight differentiable augmentation (brightness + contrast) for small-dataset GANs."""
+    import tensorflow as tf
+
+    # Brightness jitter in [-0.15, 0.15]
+    delta = tf.random.uniform([tf.shape(images)[0], 1, 1, 1], -0.15, 0.15)
+    out = images + delta
+    # Contrast jitter in [0.85, 1.15]
+    mean = tf.reduce_mean(out, axis=[1, 2, 3], keepdims=True)
+    factor = tf.random.uniform([tf.shape(images)[0], 1, 1, 1], 0.85, 1.15)
+    out = (out - mean) * factor + mean
+    return tf.clip_by_value(out, -1.0, 1.0)
 
 
 def load_training_data(
@@ -22,8 +36,9 @@ def load_training_data(
     dataset_root: str | Path,
     img_size: int = 64,
     val_ratio: float = 0.15,
+    crops_per_image: int = 6,
 ):
-    """Load images and condition vectors from the manifest, grouped by source photo."""
+    """Load images/patches and condition vectors from the manifest, split by source_group BEFORE cropping."""
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     root = Path(dataset_root)
 
@@ -33,19 +48,24 @@ def load_training_data(
 
     x_train, c_train = [], []
     x_val, c_val = [], []
+    rng = np.random.default_rng(42)
 
     for row in manifest:
         img_path = root / row["relative_path"]
         if not img_path.exists():
             continue
-        img = load_and_normalize(img_path, target_size=img_size)
         cond = encode_manifest_row(row)
         if row["source_group"] in val_groups:
-            x_val.append(img)
+            x_val.append(load_and_normalize(img_path, target_size=img_size))
             c_val.append(cond)
         else:
-            x_train.append(img)
-            c_train.append(cond)
+            if crops_per_image > 1:
+                for patch in extract_random_crops(img_path, crop_size=img_size, num_crops=crops_per_image, rng=rng):
+                    x_train.append(patch)
+                    c_train.append(cond)
+            else:
+                x_train.append(load_and_normalize(img_path, target_size=img_size))
+                c_train.append(cond)
 
     return (
         np.asarray(x_train, dtype=np.float32),
@@ -88,18 +108,35 @@ def train_cgan(
     img_size: int = 64,
     latent_dim: int = 100,
     save_every: int = 5,
+    crops_per_image: int = 6,
+    ema_decay: float = 0.995,
+    resume: bool = False,
 ):
-    """Run alternating Discriminator/Generator training and save checkpoints + history."""
+    """Run alternating Discriminator/Generator training with DiffAugment + Generator EMA."""
     import tensorflow as tf
 
-    x_train, c_train, x_val, c_val = load_training_data(manifest_path, dataset_root, img_size=img_size)
+    x_train, c_train, x_val, c_val = load_training_data(
+        manifest_path, dataset_root, img_size=img_size, crops_per_image=crops_per_image
+    )
     if len(x_train) == 0:
         raise RuntimeError("No training images found. Run the Phase 5 manifest builder first.")
 
     print(f"Loaded train={len(x_train)} val={len(x_val)} | img_size={img_size} | cond_dim={COND_DIM}")
 
-    generator = build_generator(latent_dim=latent_dim, cond_dim=COND_DIM, img_size=img_size)
-    discriminator = build_discriminator(cond_dim=COND_DIM, img_size=img_size)
+    ckpt_path = Path(checkpoint_dir)
+    gen_ckpt = ckpt_path / "generator.keras"
+    disc_ckpt = ckpt_path / "discriminator.keras"
+
+    if resume and gen_ckpt.exists() and disc_ckpt.exists():
+        print(f"Resuming training from existing checkpoints in {ckpt_path}")
+        generator = tf.keras.models.load_model(gen_ckpt, compile=False)
+        discriminator = tf.keras.models.load_model(disc_ckpt, compile=False)
+    else:
+        generator = build_generator(latent_dim=latent_dim, cond_dim=COND_DIM, img_size=img_size)
+        discriminator = build_discriminator(cond_dim=COND_DIM, img_size=img_size)
+
+    ema_generator = build_generator(latent_dim=latent_dim, cond_dim=COND_DIM, img_size=img_size)
+    ema_generator.set_weights(generator.get_weights())
 
     bce = tf.keras.losses.BinaryCrossentropy(from_logits=True)
     g_opt = tf.keras.optimizers.Adam(learning_rate=2e-4, beta_1=0.5)
@@ -110,11 +147,11 @@ def train_cgan(
         b_size = tf.shape(real_imgs)[0]
         noise = tf.random.normal([b_size, latent_dim])
 
-        # 1. Train Discriminator (real vs fake) with mild label smoothing (0.9)
+        # 1. Train Discriminator (real vs fake) with DiffAugment + mild label smoothing (0.9)
         with tf.GradientTape() as d_tape:
             fake_imgs = generator([noise, conds], training=True)
-            real_logits = discriminator([real_imgs, conds], training=True)
-            fake_logits = discriminator([fake_imgs, conds], training=True)
+            real_logits = discriminator([diff_augment(real_imgs), conds], training=True)
+            fake_logits = discriminator([diff_augment(fake_imgs), conds], training=True)
 
             d_loss_real = bce(tf.ones_like(real_logits) * 0.9, real_logits)
             d_loss_fake = bce(tf.zeros_like(fake_logits), fake_logits)
@@ -127,7 +164,7 @@ def train_cgan(
         noise2 = tf.random.normal([b_size, latent_dim])
         with tf.GradientTape() as g_tape:
             gen_imgs = generator([noise2, conds], training=True)
-            gen_logits = discriminator([gen_imgs, conds], training=True)
+            gen_logits = discriminator([diff_augment(gen_imgs), conds], training=True)
             g_loss = bce(tf.ones_like(gen_logits), gen_logits)
 
         g_grads = g_tape.gradient(g_loss, generator.trainable_variables)
@@ -155,6 +192,9 @@ def train_cgan(
             dl, gl = train_step(batch_imgs, batch_conds)
             d_losses.append(float(dl.numpy()))
             g_losses.append(float(gl.numpy()))
+            # Update EMA generator weights
+            for ew, gw in zip(ema_generator.weights, generator.weights):
+                ew.assign(ema_decay * ew + (1.0 - ema_decay) * gw)
 
         elapsed = round(time.perf_counter() - t0, 2)
         mean_d = round(float(np.mean(d_losses)), 4)
@@ -166,9 +206,9 @@ def train_cgan(
         print(f"Epoch {epoch:03d}/{epochs} | D_loss={mean_d:.4f} | G_loss={mean_g:.4f} | {elapsed}s")
 
         if epoch % save_every == 0 or epoch == epochs:
-            generator.save(ckpt_path / "generator.keras")
+            ema_generator.save(ckpt_path / "generator.keras")
             discriminator.save(ckpt_path / "discriminator.keras")
-            save_sample_grid(generator, latent_dim, sample_conds, rep_path / f"cgan_samples_epoch_{epoch:03d}.png", epoch)
+            save_sample_grid(ema_generator, latent_dim, sample_conds, rep_path / f"cgan_samples_epoch_{epoch:03d}.png", epoch)
 
     # Save training history + loss curve
     (ckpt_path / "training_history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
@@ -197,6 +237,7 @@ if __name__ == "__main__":
     parser.add_argument("--img-size", type=int, default=64, choices=[64, 128])
     parser.add_argument("--latent-dim", type=int, default=100)
     parser.add_argument("--save-every", type=int, default=5)
+    parser.add_argument("--resume", action="store_true", help="Resume from existing generator/discriminator checkpoints")
     args = parser.parse_args()
 
     train_cgan(
@@ -209,4 +250,5 @@ if __name__ == "__main__":
         img_size=args.img_size,
         latent_dim=args.latent_dim,
         save_every=args.save_every,
+        resume=args.resume,
     )

@@ -27,14 +27,16 @@ def build_generator(latent_dim: int = 100, cond_dim: int = COND_DIM, img_size: i
     x = layers.LeakyReLU(0.2)(x)
     x = layers.Reshape((4, 4, 256))(x)
 
-    # Upsample: 4 -> 8 -> 16 -> 32 -> 64
+    # Upsample with bilinear UpSampling2D + Conv2D to avoid Conv2DTranspose checkerboard artifacts
     for filters in (128, 64, 32, 16):
-        x = layers.Conv2DTranspose(filters, kernel_size=4, strides=2, padding="same", use_bias=False)(x)
+        x = layers.UpSampling2D(size=(2, 2), interpolation="bilinear")(x)
+        x = layers.Conv2D(filters, kernel_size=3, strides=1, padding="same", use_bias=False)(x)
         x = layers.BatchNormalization()(x)
         x = layers.LeakyReLU(0.2)(x)
 
     if img_size == 128:
-        x = layers.Conv2DTranspose(16, kernel_size=4, strides=2, padding="same", use_bias=False)(x)
+        x = layers.UpSampling2D(size=(2, 2), interpolation="bilinear")(x)
+        x = layers.Conv2D(16, kernel_size=3, strides=1, padding="same", use_bias=False)(x)
         x = layers.BatchNormalization()(x)
         x = layers.LeakyReLU(0.2)(x)
 

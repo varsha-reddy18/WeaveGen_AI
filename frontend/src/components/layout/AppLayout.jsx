@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X, LogOut, Search, Bell } from 'lucide-react'
 import Sidebar from './Sidebar'
 import SparkleLayer from '../common/SparkleLayer'
 import useAuth from '../../hooks/useAuth'
+import api from '../../services/api'
 
 const ROUTE_TITLES = {
   '/dashboard': 'Dashboard',
   '/generate': 'Generate Design',
-  '/variations': 'Generated Variations',
+  '/preview': 'Design Preview & Refinement',
+  '/variations': 'Design Preview & Refinement',
   '/product': 'Product Selection',
   '/region': 'Region Mapping',
   '/visualize': 'Product Visualization',
@@ -25,9 +27,37 @@ const ROUTE_TITLES = {
 export default function AppLayout() {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [notifications, setNotifications] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [notifLoading, setNotifLoading] = useState(false)
+  const [notifError, setNotifError] = useState('')
   const { user, profile, role, signOut } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+
+  useEffect(() => {
+    let mounted = true
+    if (!user) return undefined
+    setNotifLoading(true)
+    setNotifError('')
+    api
+      .get('/api/users/notifications')
+      .then(({ data }) => {
+        if (!mounted) return
+        setNotifications(data.items || [])
+        setUnreadCount(Number(data.unread_count) || 0)
+      })
+      .catch(() => {
+        if (mounted) setNotifError('Could not load notifications')
+      })
+      .finally(() => {
+        if (mounted) setNotifLoading(false)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [user?.id])
 
   const pageTitle = ROUTE_TITLES[location.pathname] || 'WeaveGen AI'
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'Creator'
@@ -95,14 +125,49 @@ export default function AppLayout() {
               />
             </form>
 
-            <button
-              type="button"
-              onClick={() => navigate('/profile')}
-              aria-label="Notifications"
-              className="rounded-full p-2 text-ink/70 hover:bg-beige hover:text-burgundy"
-            >
-              <Bell className="h-4 w-4" />
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen(o => !o)}
+                aria-label="Notifications"
+                aria-expanded={notifOpen}
+                className="relative rounded-full p-2 text-ink/70 hover:bg-beige hover:text-burgundy"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-burgundy px-1 text-[10px] font-bold text-cream">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-beige bg-white p-3 shadow-lg">
+                  <div className="flex items-center justify-between border-b border-beige pb-2">
+                    <span className="text-xs font-semibold text-burgundy">Notifications</span>
+                    <button type="button" onClick={() => setNotifOpen(false)} className="text-xs text-ink/50 hover:text-burgundy">
+                      Close
+                    </button>
+                  </div>
+                  {notifLoading ? (
+                    <p className="py-4 text-center text-xs text-ink/60">Loading notifications...</p>
+                  ) : notifError ? (
+                    <p className="py-4 text-center text-xs text-red-700">{notifError}</p>
+                  ) : notifications.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-ink/60">No notifications yet.</p>
+                  ) : (
+                    <ul className="mt-2 max-h-60 space-y-2 overflow-y-auto">
+                      {notifications.map(n => (
+                        <li key={n.id} className="rounded-xl bg-cream/60 p-2 text-xs text-ink">
+                          <p className="font-medium text-burgundy">{n.title || 'Update'}</p>
+                          {n.message && <p className="mt-0.5 text-ink/70">{n.message}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div className="flex items-center gap-2.5">
               {profile?.avatar_url ? (

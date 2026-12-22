@@ -16,6 +16,38 @@ def load_and_normalize(image_path: str | Path, target_size: int = 64) -> np.ndar
     return (arr / 127.5) - 1.0
 
 
+def extract_random_crops(
+    image_path: str | Path,
+    crop_size: int = 64,
+    num_crops: int = 6,
+    rng: np.random.Generator | None = None,
+) -> list[np.ndarray]:
+    """Extract random textile patches from a full-resolution image, scaled to [-1, 1].
+
+    Multiplies effective training data from large saree photos without squishing motifs.
+    """
+    rng = rng or np.random.default_rng(42)
+    with Image.open(image_path) as im:
+        rgb = im.convert("RGB")
+        w, h = rgb.size
+        min_side = max(crop_size * 2, min(w, h))
+        if min(w, h) < crop_size:
+            rgb = rgb.resize((max(w, crop_size), max(h, crop_size)), Image.Resampling.LANCZOS)
+            w, h = rgb.size
+        # Take crops at 1x-2x scale so each patch captures actual weave + motif detail
+        patch_span = min(w, h, max(crop_size, min_side // 2))
+        arr = np.asarray(rgb, dtype=np.float32)
+
+    crops: list[np.ndarray] = []
+    for _ in range(num_crops):
+        y0 = int(rng.integers(0, max(1, h - patch_span + 1)))
+        x0 = int(rng.integers(0, max(1, w - patch_span + 1)))
+        patch = arr[y0 : y0 + patch_span, x0 : x0 + patch_span]
+        resized = cv2.resize(patch, (crop_size, crop_size), interpolation=cv2.INTER_AREA)
+        crops.append((resized / 127.5) - 1.0)
+    return crops
+
+
 def augment_image(arr: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
     """Apply lightweight, label-preserving handloom augmentations (flips + mild brightness)."""
     rng = rng or np.random.default_rng()

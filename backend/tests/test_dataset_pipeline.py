@@ -93,3 +93,32 @@ def test_annotate_endpoint_requires_admin(monkeypatch):
         headers={"Authorization": "Bearer valid-token"},
     )
     assert r.status_code == 403
+
+
+def test_dataset_sample_excludes_previous_image(tmp_path, monkeypatch):
+    from app.routes import dataset as dataset_routes
+
+    _make_sample_tree(tmp_path)
+    manifest_path = tmp_path / "manifest.json"
+    build_annotation_manifest(tmp_path, manifest_path, limit=2)
+
+    monkeypatch.setattr(dataset_routes, "_resolve_manifest", lambda: manifest_path)
+    monkeypatch.setattr(dataset_routes, "_resolve_dataset_root", lambda: tmp_path)
+    monkeypatch.setattr(
+        deps,
+        "verify_supabase_jwt",
+        lambda token: {"sub": "u-1", "email": "designer@weavegen.test"},
+    )
+    monkeypatch.setattr(deps, "get_supabase_admin", lambda: None)
+
+    r1 = client.get("/api/dataset/sample?region=Assam", headers={"Authorization": "Bearer valid-token"})
+    assert r1.status_code == 200
+    first = r1.json()
+    assert first["image_url"].startswith("data:image/png;base64,")
+
+    r2 = client.get(
+        f"/api/dataset/sample?region=Assam&exclude_id={first['id']}",
+        headers={"Authorization": "Bearer valid-token"},
+    )
+    assert r2.status_code == 200
+    assert r2.json()["id"] != first["id"]

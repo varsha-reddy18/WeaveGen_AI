@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.ai.inference import ModelNotTrainedError, generate_variations, is_model_trained
+from app.ai.postprocess import decode_reference_image, extract_reference_palette
 from app.config import get_settings
 from app.database.dependencies import CurrentUser, get_current_user
 from app.database.supabase_client import get_supabase_admin
@@ -24,6 +25,7 @@ class GenerateRequest(BaseModel):
     pattern_density: Literal["Low", "Medium", "High"] = "Medium"
     num_variations: int = Field(default=6, ge=1, le=9)
     allow_procedural_preview: bool = True
+    reference_image: str | None = None
 
 
 # In-memory job cache for fast retrieval even if Supabase schema isn't migrated yet
@@ -50,25 +52,49 @@ def generate_design(payload: GenerateRequest, user: CurrentUser = Depends(get_cu
     model_version = "cgan-v1-keras"
     notice = None
 
+    effective_colors = list(payload.colors or ["#681C2B", "#C6A15B", "#FAF6EF"])
+    reference_palette: list[str] = []
+    if payload.reference_image:
+        try:
+            ref_img = decode_reference_image(payload.reference_image)
+            reference_palette = extract_reference_palette(ref_img, k=4)
+            if reference_palette:
+                effective_colors = reference_palette
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
     if trained:
         try:
             res = generate_variations(
                 num_variations=payload.num_variations,
                 region=payload.region,
-                dominant_hex=payload.colors[0] if payload.colors else "#681C2B",
-                symmetry_label=payload.symmetry if payload.symmetry != "Radial" else "Horizontal",
+                dominant_hex=effective_colors[0],
+                symmetry_label=payload.symmetry,
                 density_label=payload.pattern_density,
+                palette_hex=effective_colors,
+                apply_postprocess=True,
                 checkpoint_dir=ckpt_dir,
             )
             model_version = res["model_version"]
-            for idx, png in enumerate(res["images_png"], start=1):
+            seeds = res.get("seeds") or [None] * len(res["images_png"])
+            post_steps = list(res.get("post_processing") or [])
+            if reference_palette:
+                post_steps = ["extract_reference_palette"] + post_steps
+            for idx, (png, var_seed) in enumerate(zip(res["images_png"], seeds), start=1):
                 variations.append({
                     "id": str(uuid.uuid4()),
                     "variation_index": idx,
+                    "seed": var_seed,
                     "image_url": "data:image/png;base64," + base64.b64encode(png).decode("ascii"),
                     "is_ai_generated": True,
                     "source": "cgan",
-                    "conditions": payload.model_dump(exclude={"allow_procedural_preview", "num_variations"}),
+                    "conditions_applied": res.get("conditions_applied"),
+                    "post_processing": post_steps,
+                    "conditions": {
+                        **payload.model_dump(exclude={"allow_procedural_preview", "num_variations", "reference_image"}),
+                        "colors": effective_colors,
+                        "reference_used": bool(reference_palette),
+                    },
                 })
         except ModelNotTrainedError:
             trained = False
@@ -90,7 +116,7 @@ def generate_design(payload: GenerateRequest, user: CurrentUser = Depends(get_cu
         for idx in range(1, payload.num_variations + 1):
             png = render_preview_pattern(
                 motif=payload.motif,
-                colors=payload.colors,
+                colors=effective_colors,
                 symmetry=payload.symmetry,
                 density=payload.pattern_density,
                 seed=base_seed + idx * 17,
@@ -98,10 +124,15 @@ def generate_design(payload: GenerateRequest, user: CurrentUser = Depends(get_cu
             variations.append({
                 "id": str(uuid.uuid4()),
                 "variation_index": idx,
+                "seed": base_seed + idx * 17,
                 "image_url": "data:image/png;base64," + base64.b64encode(png).decode("ascii"),
                 "is_ai_generated": False,
                 "source": "procedural_preview",
-                "conditions": payload.model_dump(exclude={"allow_procedural_preview", "num_variations"}),
+                "conditions": {
+                    **payload.model_dump(exclude={"allow_procedural_preview", "num_variations", "reference_image"}),
+                    "colors": effective_colors,
+                    "reference_used": bool(reference_palette),
+                },
             })
 
     processing_ms = int((time.perf_counter() - t0) * 1000)

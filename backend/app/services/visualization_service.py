@@ -7,7 +7,7 @@ and Fabric bolt) with fold shading.
 import base64
 import io
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 
 def _tile_to_size(tile: Image.Image, width: int, height: int, scale: float = 1.0) -> Image.Image:
@@ -46,21 +46,70 @@ def _make_pallu(tile: Image.Image, width: int, height: int, gold=(198, 161, 91))
     return pallu
 
 
-def _draw_saree_silhouette(tile: Image.Image, bg: Image.Image, region: str) -> Image.Image:
-    """Compose a draped 6-yard Saree silhouette (blouse, pleated skirt, diagonal pallu, zari border)."""
+def _draw_mannequin_base(bg: Image.Image, show_stand: bool = True) -> Image.Image:
+    """Draw a studio dressmaker mannequin (wooden finial, linen neck/shoulders, and stand)."""
     w, h = bg.size  # 760 x 520
-    gold = (198, 161, 91)
+    cx = w // 2  # 380
 
-    # 1. Blouse torso silhouette
-    blouse_tex = _apply_fold_shading(_tile_to_size(ImageEnhance.Brightness(tile).enhance(0.85), w, h, scale=0.5), 0.18, 4.0)
+    # Soft studio floor shadow
+    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sdraw = ImageDraw.Draw(shadow)
+    sdraw.ellipse([cx - 105, 466, cx + 105, 494], fill=(80, 62, 48, 42))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(8))
+    bg_rgba = bg.convert("RGBA")
+    bg_rgba = Image.alpha_composite(bg_rgba, shadow)
+    bg = bg_rgba.convert("RGB")
+
+    draw = ImageDraw.Draw(bg)
+
+    if show_stand:
+        # Brass/wood pole & tripod base
+        draw.rectangle([cx - 4, 435, cx + 4, 476], fill=(120, 88, 56))
+        draw.polygon([(cx - 48, 482), (cx + 48, 482), (cx + 12, 472), (cx - 12, 472)], fill=(96, 68, 42))
+
+    # Wooden neck cap / finial knob
+    draw.ellipse([cx - 11, 22, cx + 11, 36], fill=(138, 98, 60), outline=(96, 68, 42), width=1)
+    draw.rectangle([cx - 18, 34, cx + 18, 44], fill=(166, 124, 82), outline=(112, 80, 48), width=1)
+
+    # Linen mannequin neck & upper chest/shoulders
+    linen = (232, 222, 206)
+    linen_shade = (210, 198, 180)
+    # Neck column
+    draw.polygon([(cx - 16, 44), (cx + 16, 44), (cx + 24, 72), (cx - 24, 72)], fill=linen, outline=linen_shade)
+    # Shoulders & upper bust
+    draw.polygon([
+        (cx - 24, 72), (cx + 24, 72),
+        (cx + 82, 92), (cx + 76, 122),
+        (cx + 56, 188), (cx - 56, 188),
+        (cx - 76, 122), (cx - 82, 92),
+    ], fill=linen, outline=linen_shade)
+    # Subtle mannequin center seam
+    draw.line([(cx, 46), (cx, 185)], fill=(198, 184, 165), width=1)
+    return bg
+
+
+def _draw_saree_silhouette(tile: Image.Image, bg: Image.Image, region: str) -> Image.Image:
+    """Compose a draped 6-yard Saree on a studio dressmaker mannequin."""
+    w, h = bg.size  # 760 x 520
+    cx = w // 2
+    gold = (198, 161, 91)
+    bg = _draw_mannequin_base(bg, show_stand=False)
+
+    # 1. Fitted blouse on mannequin torso + short sleeves
+    blouse_tex = _apply_fold_shading(_tile_to_size(ImageEnhance.Brightness(tile).enhance(0.84), w, h, scale=0.45), 0.16, 4.0)
     blouse_mask = Image.new("L", (w, h), 0)
     bd = ImageDraw.Draw(blouse_mask)
-    bd.polygon([(315, 70), (445, 70), (465, 115), (435, 130), (430, 185), (330, 185), (325, 130), (295, 115)], fill=255)
-    # Neckline cutout
-    bd.pieslice([352, 52, 408, 102], 0, 180, fill=0)
+    bd.polygon([
+        (cx - 64, 84), (cx + 64, 84),
+        (cx + 88, 124), (cx + 60, 136),
+        (cx + 52, 186), (cx - 52, 186),
+        (cx - 60, 136), (cx - 88, 124),
+    ], fill=255)
+    # Neckline cutout showing linen mannequin chest
+    bd.pieslice([cx - 32, 62, cx + 32, 114], 0, 180, fill=0)
     bg.paste(blouse_tex, (0, 0), blouse_mask)
 
-    # 2. Pleated lower saree skirt
+    # 2. Pleated lower saree skirt draped over mannequin lower frame
     skirt_tex = _tile_to_size(tile, w, h, scale=0.55)
     bot_border = _make_border_strip(tile, w, 46, gold=gold)
     skirt_tex.paste(bot_border, (0, 424))
@@ -68,46 +117,48 @@ def _draw_saree_silhouette(tile: Image.Image, bg: Image.Image, region: str) -> I
 
     skirt_mask = Image.new("L", (w, h), 0)
     sd = ImageDraw.Draw(skirt_mask)
-    sd.polygon([(325, 180), (435, 180), (475, 470), (285, 470)], fill=255)
+    sd.polygon([(cx - 54, 184), (cx + 54, 184), (cx + 96, 470), (cx - 96, 470)], fill=255)
     bg.paste(skirt_tex, (0, 0), skirt_mask)
 
-    # 3. Diagonal draped pallu across shoulder & hanging panel
+    # 3. Diagonal draped pallu across shoulder & hanging panel with tassels
     pallu_tex = _make_pallu(tile, w, h, gold=gold)
     pallu_tex = _apply_fold_shading(pallu_tex, strength=0.24, freq=8.0)
     pallu_mask = Image.new("L", (w, h), 0)
     pd = ImageDraw.Draw(pallu_mask)
-    # Diagonal drape from left waist to right shoulder + hanging pallu tail
-    pd.polygon([(295, 295), (410, 72), (455, 78), (475, 455), (395, 455), (395, 215), (315, 330)], fill=255)
+    pd.polygon([(cx - 84, 296), (cx + 28, 76), (cx + 76, 84), (cx + 96, 456), (cx + 16, 456), (cx + 16, 218), (cx - 64, 332)], fill=255)
     bg.paste(pallu_tex, (0, 0), pallu_mask)
 
-    # Gold border highlight along diagonal pallu edge
     draw = ImageDraw.Draw(bg)
-    draw.line([(295, 295), (410, 72)], fill=gold, width=4)
-    draw.line([(455, 78), (475, 455)], fill=gold, width=4)
-    draw.text((24, 488), f"Saree Draping  |  {region}", fill=(104, 28, 43))
+    draw.line([(cx - 84, 296), (cx + 28, 76)], fill=gold, width=4)
+    draw.line([(cx + 76, 84), (cx + 96, 456)], fill=gold, width=4)
+    # Pallu tassels
+    for tx in range(cx + 20, cx + 96, 8):
+        draw.line([(tx, 456), (tx - 2, 472)], fill=gold, width=2)
+    draw.text((24, 488), f"Saree Mannequin Draping  |  {region}", fill=(104, 28, 43))
     return bg
 
 
 def _draw_kurta_silhouette(tile: Image.Image, bg: Image.Image, region: str) -> Image.Image:
     w, h = bg.size
+    cx = w // 2
     gold = (198, 161, 91)
+    bg = _draw_mannequin_base(bg, show_stand=True)
     tex = _tile_to_size(tile, w, h, scale=0.55)
     hem = _make_border_strip(tile, w, 40, gold=gold)
-    tex.paste(hem, (0, 415))
+    tex.paste(hem, (0, 405))
     tex = _apply_fold_shading(tex, strength=0.22, freq=6.0)
 
     mask = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(mask)
-    # Kurta torso + sleeves
     d.polygon([
-        (330, 75), (430, 75), (505, 195), (465, 215), (440, 145),
-        (455, 455), (305, 455), (320, 145), (295, 215), (255, 195),
+        (cx - 52, 82), (cx + 52, 82), (cx + 126, 200), (cx + 86, 220), (cx + 60, 152),
+        (cx + 76, 445), (cx - 76, 445), (cx - 60, 152), (cx - 86, 220), (cx - 126, 200),
     ], fill=255)
-    d.pieslice([356, 62, 404, 96], 0, 180, fill=0)
+    d.pieslice([cx - 24, 68, cx + 24, 104], 0, 180, fill=0)
     bg.paste(tex, (0, 0), mask)
     draw = ImageDraw.Draw(bg)
-    draw.line([(380, 96), (380, 175)], fill=gold, width=4)
-    draw.text((24, 488), f"Kurta Silhouette  |  {region}", fill=(104, 28, 43))
+    draw.line([(cx, 104), (cx, 182)], fill=gold, width=4)
+    draw.text((24, 488), f"Kurta Mannequin Silhouette  |  {region}", fill=(104, 28, 43))
     return bg
 
 
@@ -144,35 +195,46 @@ def render_product_view(
         elif product_type == "Other":
             out = _draw_kurta_silhouette(tile, bg, region)
         elif product_type in ("Dupatta", "Stole"):
-            w, h = (640, 250) if product_type == "Dupatta" else (620, 200)
-            body = _tile_to_size(tile, w - 120, h - 44, scale=0.5)
-            end_l = _make_pallu(tile, 60, h)
-            end_r = _make_pallu(tile, 60, h)
-            b_top = _make_border_strip(tile, w - 120, 22)
-            b_bot = _make_border_strip(tile, w - 120, 22)
-            garment = Image.new("RGB", (w, h))
-            garment.paste(end_l, (0, 0))
-            garment.paste(b_top, (60, 0))
-            garment.paste(body, (60, 22))
-            garment.paste(b_bot, (60, h - 22))
-            garment.paste(end_r, (w - 60, 0))
-            garment = _apply_fold_shading(garment, strength=0.22, freq=7.0)
-            px, py = (760 - w) // 2, (520 - h) // 2
-            bg.paste(garment, (px, py))
-            draw.rectangle([px, py, px + w, py + h], outline=(198, 161, 91), width=2)
-            draw.text((px, py + h + 14), f"{product_type}  |  {region}", fill=(104, 28, 43))
+            bg = _draw_mannequin_base(bg, show_stand=True)
+            draw = ImageDraw.Draw(bg)
+            cx = 380
+            gold = (198, 161, 91)
+            # Drape dupatta/stole over mannequin shoulders down both sides
+            drape_tex = _apply_fold_shading(_tile_to_size(tile, 760, 520, scale=0.5), strength=0.24, freq=8.0)
+            drape_mask = Image.new("L", (760, 520), 0)
+            dd = ImageDraw.Draw(drape_mask)
+            # Left & right shoulder scarf panels + neck wrap
+            dd.polygon([(cx - 64, 84), (cx - 26, 78), (cx - 20, 415), (cx - 82, 415)], fill=255)
+            dd.polygon([(cx + 26, 78), (cx + 64, 84), (cx + 82, 415), (cx + 20, 415)], fill=255)
+            dd.polygon([(cx - 56, 84), (cx + 56, 84), (cx + 38, 152), (cx - 38, 152)], fill=255)
+            bg.paste(drape_tex, (0, 0), drape_mask)
+            draw.line([(cx - 82, 415), (cx - 20, 415)], fill=gold, width=4)
+            draw.line([(cx + 20, 415), (cx + 82, 415)], fill=gold, width=4)
+            draw.text((24, 488), f"{product_type} Mannequin Draping  |  {region}", fill=(104, 28, 43))
             out = bg
         elif product_type == "Lehenga":
-            skirt = _tile_to_size(tile, 560, 380, scale=0.55)
-            border = _make_border_strip(tile, 560, 72)
-            skirt.paste(border, (0, 308))
-            skirt = _apply_fold_shading(skirt, strength=0.28, freq=9.0)
-            mask = Image.new("L", (560, 380), 0)
+            bg = _draw_mannequin_base(bg, show_stand=False)
+            draw = ImageDraw.Draw(bg)
+            cx = 380
+            gold = (198, 161, 91)
+            # Choli (blouse) on mannequin upper torso
+            choli_tex = _apply_fold_shading(_tile_to_size(ImageEnhance.Brightness(tile).enhance(0.88), 760, 520, scale=0.45), 0.16, 4.0)
+            choli_mask = Image.new("L", (760, 520), 0)
+            cd = ImageDraw.Draw(choli_mask)
+            cd.polygon([(cx - 60, 84), (cx + 60, 84), (cx + 50, 165), (cx - 50, 165)], fill=255)
+            cd.pieslice([cx - 28, 66, cx + 28, 110], 0, 180, fill=0)
+            bg.paste(choli_tex, (0, 0), choli_mask)
+            # Flared Lehenga skirt
+            skirt = _tile_to_size(tile, 320, 290, scale=0.55)
+            border = _make_border_strip(tile, 320, 54)
+            skirt.paste(border, (0, 236))
+            skirt = _apply_fold_shading(skirt, strength=0.28, freq=10.0)
+            mask = Image.new("L", (320, 290), 0)
             mdraw = ImageDraw.Draw(mask)
-            mdraw.polygon([(170, 0), (390, 0), (560, 380), (0, 380)], fill=255)
-            bg.paste(skirt, (100, 60), mask)
-            draw.polygon([(270, 60), (490, 60), (660, 440), (100, 440)], outline=(198, 161, 91), width=3)
-            draw.text((100, 460), f"Lehenga Flare Panel  |  {region}", fill=(104, 28, 43))
+            mdraw.polygon([(110, 0), (210, 0), (320, 290), (0, 290)], fill=255)
+            bg.paste(skirt, (cx - 160, 178), mask)
+            draw.polygon([(cx - 50, 178), (cx + 50, 178), (cx + 160, 468), (cx - 160, 468)], outline=gold, width=3)
+            draw.text((24, 488), f"Lehenga Mannequin Draping  |  {region}", fill=(104, 28, 43))
             out = bg
         else:  # Fabric (Meter)
             bolt = _tile_to_size(tile, 600, 380, scale=0.6)
